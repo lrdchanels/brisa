@@ -45,6 +45,10 @@ export function termTheme() {
     cursorAccent: c('bg'),
     selectionBackground: `${a}40`,
     selectionInactiveBackground: `${a}26`,
+    // xterm 6 draws its own scrollbar: same colours as the app's thin scrollbars (base.css)
+    scrollbarSliderBackground: css('--scroll'),
+    scrollbarSliderHoverBackground: css('--sheen'),
+    scrollbarSliderActiveBackground: css('--sheen-2'),
     black: c('black'),
     red: c('red'),
     green: c('green'),

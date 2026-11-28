@@ -79,6 +79,14 @@ select {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* xterm 6 draws its own 14px scrollbar: inset its slider to the same 4px rounded thumb (.term outranks
+   the background rule xterm injects, which would reset background-clip) */
+.term .xterm .xterm-scrollable-element > .scrollbar > .slider {
+  box-sizing: border-box;
+  border: 5px solid transparent;
+  border-radius: 10px;
+  background-clip: content-box;
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
