@@ -1,21 +1,26 @@
-# One PR per group a month. Groups are matched in order; a major version that matches no group
-# (tauri and xterm take all of theirs) gets a PR of its own so it can be tested in the app.
+# One PR per group a month. tauri and xterm take every update of theirs, majors included (their
+# packages must move together); minor-patch takes the rest of the minor and patch updates and
+# leaves them out explicitly (Dependabot does not stop at the first matching group). Any other
+# major version gets a PR of its own so it can be tested in the app.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
     groups:
-      tauri: { patterns: ["@tauri-apps/*"] }
-      # the xterm core and its addons are released together and must move together
-      xterm: { patterns: ["@xterm/*"] }
-      minor-patch: { update-types: [minor, patch] }
+      tauri: { patterns: ["@tauri-apps/*"], update-types: [major, minor, patch] }
+      xterm: { patterns: ["@xterm/*"], update-types: [major, minor, patch] }
+      minor-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ["@tauri-apps/*", "@xterm/*"]
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule: { interval: monthly }
     groups:
-      tauri: { patterns: ["tauri", "tauri-*"] }
-      minor-patch: { update-types: [minor, patch] }
+      tauri: { patterns: ["tauri", "tauri-*"], update-types: [major, minor, patch] }
+      minor-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ["tauri", "tauri-*"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
