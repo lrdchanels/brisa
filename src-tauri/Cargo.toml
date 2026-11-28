@@ -25,7 +25,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 portable-pty = "0.9"
-notify = "8"
+notify = "9"
 trash = "5"
 which = "8"
 dirs = "7"
@@ -36,7 +36,7 @@ tokio = { version = "1", features = ["rt", "process", "time", "io-util"] }
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [profile.release]
 # Thin LTO: nearly the same result as full LTO, and linking takes seconds instead of minutes.
