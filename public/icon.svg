@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256"><title>Brisa</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b251f"/><stop offset="1" stop-color="#15130f"/></linearGradient></defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#g)"/>
+  <path d="M70 88 L120 128 L70 168" fill="none" stroke="#e07a52" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M140 172 L190 172" fill="none" stroke="#ede6dc" stroke-width="22" stroke-linecap="round"/>
+</svg>

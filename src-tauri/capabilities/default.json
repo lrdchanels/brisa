@@ -1,0 +1,35 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions of the main window. Brisa's own commands (src-tauri/src) need no entry here; plugin APIs called from TypeScript do. Links open through the open_url command (http/https only) and files through open_path, so the opener plugin only reaches the data and log folders.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-unminimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-title",
+    "core:window:allow-set-badge-count",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPLOG"
+        }
+      ]
+    },
+    "log:default",
+    "notification:default",
+    "updater:default",
+    "process:allow-restart"
+  ]
+}

@@ -1,0 +1,748 @@
+/* The shell: resets, the title bar with tabs, the terminal area, the explorer and the grips. */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px / 1.45 var(--sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  grid-template-rows: 38px 1fr auto;
+  overflow: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease),
+    border-color var(--ease),
+    opacity var(--ease);
+}
+button svg {
+  display: block;
+  pointer-events: none;
+}
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+input,
+textarea,
+select {
+  transition:
+    border-color var(--ease),
+    box-shadow var(--ease);
+}
+:is(input, textarea, select):focus {
+  border-color: var(--acc) !important;
+  box-shadow: 0 0 0 3px var(--acc-soft);
+  outline: none;
+}
+::selection {
+  background: color-mix(in srgb, var(--acc) 33%, transparent);
+}
+/* thin, translucent scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sheen);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation-duration: 0s !important;
+  }
+}
+
+/* ---------- title bar and tabs ---------- */
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  app-region: drag;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.mac #bar {
+  padding-left: 80px;
+}
+#bar button,
+#tabs {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+#brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 0 8px 0 2px;
+  letter-spacing: -0.01em;
+}
+#brand::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--acc-ink), var(--acc-deep));
+  box-shadow: inset 0 0 0 1px var(--sheen);
+}
+#tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 0 1 auto;
+  align-items: center;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r);
+  color: var(--dim);
+  white-space: nowrap;
+  max-width: 220px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+}
+.tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.tab.on {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tc, transparent);
+}
+.tab.on::after {
+  background: var(--tc, var(--acc));
+}
+.tab .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* on hover the title scrolls so it can be read in full; the edges fade instead of showing an ellipsis */
+.tab .t.run,
+.tab .t.back {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--mask) 8px,
+    var(--mask) calc(100% - 8px),
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, var(--mask) 8px, var(--mask) calc(100% - 8px), transparent);
+}
+.tab .t.run .in,
+.tab .t.back .in {
+  display: inline-block;
+  position: relative;
+}
+/* the copy is absolutely positioned so the tab does not widen */
+.tab .t.run .in::after,
+.tab .t.back .in::after {
+  content: attr(data-txt);
+  position: absolute;
+  left: 100%;
+  top: 0;
+  padding-left: var(--gap);
+}
+.tab .t.run .in {
+  animation: slide var(--dur) linear 0.4s infinite;
+}
+.tab .t.back .in {
+  transition: transform 0.35s ease;
+}
+@keyframes slide {
+  to {
+    transform: translateX(var(--d));
+  }
+}
+/* the scroll is started by the user with the mouse, so it stays even when the system asks for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .tab .t.run .in {
+    animation-duration: var(--dur) !important;
+  }
+  .tab .t.back .in {
+    transition: transform 0.35s ease !important;
+  }
+}
+.tab .k {
+  font: 500 10.5px var(--mono);
+  color: var(--faint);
+  margin-right: 1px;
+}
+.tab .x {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--r-sm);
+  opacity: 0;
+  line-height: 1;
+  color: var(--dim);
+}
+.tab:hover .x,
+.tab.on .x {
+  opacity: 0.7;
+}
+.tab .x:hover {
+  opacity: 1;
+  background: var(--sel);
+  color: var(--ink);
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  opacity: 0.6;
+  flex: none;
+}
+.busy .dot {
+  background: var(--warn);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--warn-ring);
+  animation: pulse 1s infinite alternate;
+}
+.ready .dot {
+  background: var(--ok);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--ok-ring);
+}
+.bell .dot {
+  background: var(--acc);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+.dead {
+  opacity: 0.5;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+.ask .dot {
+  background: var(--err);
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--err-ring);
+  animation: pulse 0.5s infinite alternate;
+}
+.ask .t {
+  color: var(--err);
+}
+.tab .el {
+  font: 11px var(--mono);
+  color: var(--warn);
+}
+.tab .el:empty {
+  display: none;
+}
+.tab.over {
+  outline: 1px dashed var(--acc);
+  outline-offset: -1px;
+}
+.tab.closing {
+  color: var(--ink);
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+}
+.tab.closing .x {
+  opacity: 1;
+  background: var(--warn);
+  color: var(--bg);
+}
+.tabin {
+  font: inherit;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--acc);
+  border-radius: var(--r-sm);
+  padding: 1px 6px;
+  width: 150px;
+}
+.tab .tabin {
+  width: 140px;
+}
+#new,
+#cfgbtn,
+#filesbtn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r);
+  color: var(--dim);
+  display: grid;
+  place-items: center;
+  flex: none;
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+#new:hover,
+#cfgbtn:hover,
+#filesbtn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+#filesbtn.on {
+  color: var(--acc-ink);
+  background: var(--acc-soft);
+}
+.grow {
+  flex: 1;
+}
+#gitpill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  font: 12px var(--mono);
+  color: var(--dim);
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 0 9px;
+  white-space: nowrap;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+#gitpill:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+#gitpill .up {
+  color: var(--ok);
+}
+#gitpill .down {
+  color: var(--warn);
+}
+#gitpill .dirty {
+  color: var(--acc-ink);
+  margin-right: 2px;
+}
+/* frameless window on Windows and Linux: our own buttons at the right of the bar */
+#wctl {
+  display: flex;
+  align-self: stretch;
+  margin: 0 -8px 0 6px;
+}
+#wctl button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  border-radius: 0;
+}
+#wctl button:hover {
+  background: var(--sel);
+  color: var(--ink);
+}
+#wctl #wclose:hover {
+  background: var(--close-hover);
+  color: var(--white);
+}
+#wctl svg {
+  pointer-events: none;
+}
+.mac #wctl {
+  display: none;
+}
+
+/* ---------- middle area and terminal ---------- */
+#mid {
+  display: flex;
+  min-height: 0;
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  background: var(--bg);
+}
+/* the terminal sticks to the bottom: the leftover half line goes at the top, not next to the bar */
+.term {
+  position: absolute;
+  inset: 0;
+  box-sizing: content-box;
+  padding: 10px 0 6px 14px;
+  display: none;
+}
+.term.on {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: opacity 0.12s ease;
+}
+/* while Claude repaints after a size change (views/terminal.ts: settle) */
+.term.on.settling {
+  opacity: 0;
+  transition: none;
+}
+/* the frame is a layer above the terminal; with outline, the last line (e.g. "auto mode") covered it */
+#stage.drop::after,
+#stage.see::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1.5px dashed var(--acc);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+  pointer-events: none;
+  z-index: 20;
+}
+#stage.see::after {
+  border-color: var(--ok);
+  background: var(--ok-faint);
+}
+
+/* welcome */
+#welcome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  padding: 24px;
+  max-width: 520px;
+  margin: auto;
+}
+#welcome h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#welcome h1::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--acc-ink), var(--acc-deep));
+  box-shadow:
+    inset 0 0 0 1px var(--sheen),
+    0 6px 20px color-mix(in srgb, var(--acc) 30%, transparent);
+}
+#welcome h1 span {
+  display: none;
+}
+#welcome p {
+  margin: 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+#welcome ul {
+  margin: 0;
+  padding: 14px 16px;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  color: var(--dim);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+#welcome li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+#welcome li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: none;
+  transform: translateY(-2px);
+}
+#welcome kbd,
+.hint kbd {
+  font: 11px var(--mono);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-bottom-color: var(--line-2);
+  border-radius: var(--r-sm);
+  padding: 1px 5px;
+  color: var(--ink);
+}
+.cta {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--acc);
+  color: var(--acc-on);
+  font-weight: 600;
+  padding: 0 14px;
+  height: 32px;
+  border-radius: var(--r);
+  box-shadow:
+    inset 0 1px 0 var(--sheen-2),
+    0 1px 2px var(--drop);
+}
+.cta:hover {
+  background: var(--acc-ink);
+}
+#wbtn {
+  height: 36px;
+  padding: 0 18px;
+}
+
+/* search box over the terminal */
+#find {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--raised);
+  border-radius: var(--r-lg);
+  padding: 4px;
+  box-shadow: var(--shadow);
+}
+#findq {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 8px;
+  font: 12.5px var(--mono);
+  width: 200px;
+}
+#findn {
+  font: 11.5px var(--mono);
+  color: var(--faint);
+  min-width: 56px;
+  text-align: center;
+  white-space: nowrap;
+}
+#find button {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r);
+  color: var(--dim);
+  display: grid;
+  place-items: center;
+}
+#find button:hover {
+  background: var(--sel);
+  color: var(--ink);
+}
+
+/* ---------- file explorer ---------- */
+#files {
+  width: 260px;
+  flex: none;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fhead {
+  display: flex;
+  gap: 2px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#fq {
+  flex: 1;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 8px;
+  font: 12.5px var(--mono);
+  margin-right: 4px;
+}
+.fhead button {
+  width: 28px;
+  flex: none;
+  border-radius: var(--r);
+  color: var(--dim);
+  display: grid;
+  place-items: center;
+}
+.fhead button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+#ftree {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 4px 12px;
+}
+.fr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 calc(6px + var(--lv) * 14px);
+  border-radius: var(--r-sm);
+}
+.fr:hover {
+  background: var(--hover);
+}
+.fr.sel {
+  background: var(--sel);
+}
+.fr.sel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--acc);
+}
+.fr .ic {
+  width: 12px;
+  flex: none;
+  color: var(--faint);
+  display: grid;
+  place-items: center;
+}
+.fr .nm img {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.fr .nm {
+  flex: 1;
+  text-align: left;
+  padding: 3px 0;
+  font: 12.5px / 20px var(--mono);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fr .st {
+  font: 600 11px var(--mono);
+  width: 12px;
+  text-align: center;
+}
+.fr .at {
+  visibility: hidden;
+  color: var(--acc-ink);
+  font: 12px var(--mono);
+  padding: 0 5px;
+  border-radius: var(--r-sm);
+}
+.fr:hover .at {
+  visibility: visible;
+}
+.fr .at:hover {
+  background: var(--acc-soft);
+}
+.fr.new .nm,
+.fr.new .st {
+  color: var(--ok);
+}
+.fr.mod .nm,
+.fr.mod .st {
+  color: var(--warn);
+}
+.fr.del .nm,
+.fr.del .st {
+  color: var(--err);
+}
+.fr.del:not(.dir) .nm {
+  text-decoration: line-through;
+}
+.fr.ign .nm {
+  opacity: 0.45;
+}
+.fr.touched .nm::after {
+  content: " ●";
+  color: var(--acc);
+  font-size: 8px;
+  vertical-align: middle;
+}
+
+/* resizable panels */
+.grip {
+  flex: none;
+  width: 7px;
+  margin: 0 -3px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 6;
+}
+.grip:hover::after,
+.grip.on::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--acc);
+}
+#files[hidden] + .grip,
+.grip:has(+ [hidden]) {
+  display: none;
+}
