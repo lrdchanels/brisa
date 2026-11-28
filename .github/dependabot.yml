@@ -1,3 +1,5 @@
+# One PR per group a month. Groups are matched in order; a major version that matches no group
+# (tauri and xterm take all of theirs) gets a PR of its own so it can be tested in the app.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -5,12 +7,17 @@ updates:
     schedule: { interval: monthly }
     groups:
       tauri: { patterns: ["@tauri-apps/*"] }
-      dev: { dependency-type: development }
+      # the xterm core and its addons are released together and must move together
+      xterm: { patterns: ["@xterm/*"] }
+      minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule: { interval: monthly }
     groups:
       tauri: { patterns: ["tauri", "tauri-*"] }
+      minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
