@@ -1,0 +1,38 @@
+name: Audit
+
+# Known vulnerabilities in dependencies (npm and Cargo). Runs when a lockfile changes and every
+# Monday, so an advisory published after a release still shows up.
+# Pull requests that change dependencies, plus a weekly run for advisories published later.
+on:
+  pull_request:
+    paths: [package-lock.json, src-tauri/Cargo.lock, .github/workflows/audit.yml]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # runtime dependencies only: dev tools never ship in the app
+      - run: npm audit --omit=dev --audit-level=high
+
+  cargo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file src-tauri/Cargo.lock

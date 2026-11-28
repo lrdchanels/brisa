@@ -1,0 +1,122 @@
+/* Brisa's palette and scales. Dark only, by design: a working terminal.
+   VOICE: a quiet, precise, professional tool
+   IDEA: a working terminal: tabs on top, the work in the middle, the controls at the bottom
+   PICTURE: the terminal itself fills the screen; state lives in one dot per tab
+   COLOUR and TYPE: near-black neutral layers, translucent borders, a single indigo accent; Geist + Geist Mono
+   LAYOUT: a 38px bar, the terminal full-bleed, composer and shortcuts fixed at the bottom
+   Every colour in the app comes from here (TypeScript reads them with getComputedStyle). */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --panel: #111113;
+  --raised: #18181b;
+  --hover: #ffffff0a;
+  --sel: #ffffff12;
+  --line: #ffffff14;
+  --line-2: #ffffff26;
+  --ink: #ededef;
+  --dim: #a1a1aa;
+  --faint: #6b6b76;
+  /* accent: --acc is set by Settings (applyAccent); the rest derives from it */
+  --acc: #7c8cff;
+  --acc-on: #0b0b10;
+  --acc-ink: color-mix(in srgb, var(--acc) 68%, white);
+  --acc-soft: color-mix(in srgb, var(--acc) 15%, transparent);
+  --acc-deep: color-mix(in srgb, var(--acc) 72%, black);
+  --ok: #5fd08a;
+  --warn: #e5b454;
+  --err: #f06a6a;
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 10px;
+  --shadow: 0 0 0 1px var(--line), 0 8px 24px #0000008c, 0 2px 6px #00000066;
+  --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease: 120ms ease;
+}
+:root {
+  /* text on the accent: dark on light accents, white on dark ones (settings.ts picks) */
+  --acc-on-dark: #0b0b10;
+  --acc-on-light: #ffffff;
+  --accent-amber: #f0b54a;
+  --accent-cyan: #3ec7d6;
+  --accent-green: #4fcf8a;
+  --accent-indigo: #7c8cff;
+  --accent-pink: #f06fa8;
+  --backdrop: #000000a6;
+  --checker-a: #202024;
+  --checker-b: #16161a;
+  --chip-cmd: #78d1e1;
+  --close-hover: #c42b1c;
+  --code: #c9d1d9;
+  --dialog-shadow: #000000b3;
+  --dialog-shadow-2: #00000080;
+  --diff-add: #aff0c4;
+  --diff-add-bg: #5fd08a17;
+  --diff-del: #ffb3b3;
+  --diff-del-bg: #f06a6a17;
+  --drop: #0006;
+  --err-ring: #f06a6a33;
+  --err-ring-2: #f06a6a26;
+  --err-soft: #f06a6a1a;
+  --hl-comment: #7d8590;
+  --hl-constant: #79c0ff;
+  --hl-deletion: #ffa198;
+  --hl-keyword: #ff7b72;
+  --hl-name: #7ee787;
+  --hl-string: #a5d6ff;
+  --hl-title: #d2a8ff;
+  --hl-type: #ffa657;
+  --mask: #000;
+  --ok-faint: #5fd08a0d;
+  --ok-ring: #5fd08a26;
+  --panel-shadow: #000a;
+  --rec: #dc2626;
+  --scroll: #ffffff1a;
+  --sheen: #ffffff33;
+  --sheen-2: #ffffff40;
+  --usage-del: #ff9b9b;
+  --warn-find: #e5b45417;
+  --warn-find-on: #e5b45440;
+  --warn-line: #e5b45466;
+  --warn-ring: #e5b45426;
+  --warn-soft: #e5b4541a;
+  --white: #fff;
+  /* accent presets in Settings */
+  --accent-blue: #4f9dff;
+  --accent-coral: #f07a52;
+  --accent-violet: #a78bfa;
+  /* tab colours per project (the first six are the original ones; saved colours are these values) */
+  --tab-coral: #e07a52;
+  --tab-green: #8fbf7f;
+  --tab-blue: #7fa6d9;
+  --tab-yellow: #e7c46a;
+  --tab-purple: #c995c9;
+  --tab-cyan: #7fc1bd;
+  --tab-red: #e5636b;
+  --tab-orange: #f0a050;
+  --tab-lime: #b5d96a;
+  --tab-teal: #4fc4b0;
+  --tab-indigo: #8b93ff;
+  --tab-pink: #e879b9;
+  --tab-gray: #9a9aa5;
+  /* terminal palette (xterm) */
+  --term-bg: #0a0a0b;
+  --term-fg: #e4e4e7;
+  --term-black: #27272a;
+  --term-red: #f07178;
+  --term-green: #7fd49a;
+  --term-yellow: #e5c07b;
+  --term-blue: #82aaff;
+  --term-magenta: #c4a7f5;
+  --term-cyan: #78d1e1;
+  --term-white: #d4d4d8;
+  --term-bright-black: #63636e;
+  --term-bright-red: #ff8f95;
+  --term-bright-green: #9be8b3;
+  --term-bright-yellow: #f2d49b;
+  --term-bright-blue: #a3c0ff;
+  --term-bright-magenta: #d9c4ff;
+  --term-bright-cyan: #9de4f0;
+  --term-bright-white: #fafafa;
+}
