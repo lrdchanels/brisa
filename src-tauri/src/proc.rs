@@ -90,7 +90,10 @@ pub struct Tree {
 
 impl Tree {
     pub fn group(pid: u32) -> Option<Tree> {
-        (pid != 0).then(|| Tree {
+        if pid == 0 {
+            return None;
+        }
+        Some(Tree {
             pid,
             #[cfg(unix)]
             session: false,

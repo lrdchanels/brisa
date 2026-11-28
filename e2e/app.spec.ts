@@ -4,8 +4,6 @@
 
 import { expect, type Page, test } from '@playwright/test';
 
-const mod = 'Control+Shift';
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -95,7 +93,12 @@ test('explorer lists the project and opens a file in the viewer', async ({ page 
 
 test('palette finds actions and scripts', async ({ page }) => {
   await openProject(page);
-  await page.keyboard.press(`${mod}+K`);
+  // Through its command: the key (Ctrl+Shift+K / ⌘K) depends on the OS and the focus.
+  await page.evaluate(() =>
+    (window as unknown as { __app: { runCommand(id: string): Promise<void> } }).__app.runCommand(
+      'palette.open',
+    ),
+  );
   const pal = page.getByRole('dialog', { name: 'Paleta de comandos' });
   await expect(pal).toBeVisible();
   await expect(pal).toContainText('npm run dev');

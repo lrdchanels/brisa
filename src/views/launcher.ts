@@ -39,12 +39,16 @@ function listDir(dir: string): Promise<string[] | null> {
   return cache[dir];
 }
 
+/** Bumped by go(): a listing still in flight must not overwrite go()'s error. */
+let goSeq = 0;
+
 async function refresh(): Promise<void> {
+  const seq = goSeq;
   const v = dirIn().value;
   const [dir, q] = split(v === '~' ? '~/' : v);
   const ql = q.toLowerCase();
   const names = await listDir(dir);
-  if (dirIn().value !== v) return;
+  if (dirIn().value !== v || seq !== goSeq) return;
   byId('err').textContent = names ? '' : t('launcher.cantRead', { dir });
   const rec: Row[] = ui()
     .recents.filter((r) => r.toLowerCase().includes(ql))
@@ -104,6 +108,8 @@ function closeLauncher(): void {
 
 /** Opens a tab in `path` after checking it is a folder; it goes to the top of recents. */
 export async function go(mode: LaunchMode, path = target()): Promise<void> {
+  goSeq++;
+  clearTimeout(timer);
   // Full path (no ~): Claude Code keeps conversations by real path and tasks compare paths.
   let dir = trim(path.trim() || '~');
   if (S.home && /^~([\\/]|$)/.test(dir)) dir = trim(S.home + dir.slice(1));
