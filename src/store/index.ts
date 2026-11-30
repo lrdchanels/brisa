@@ -7,6 +7,7 @@
 
 import { APP } from '../app.config';
 import { LOCALES, type LocalePreference } from '../i18n';
+import type { StoredNote } from '../lib/notes';
 import { platform } from '../platform';
 import { Doc, InvalidDocumentError } from './doc';
 
@@ -68,6 +69,7 @@ export interface Config {
     gitFold: Record<string, boolean>;
     filesOpen: boolean;
     gitOpen: boolean;
+    notesOpen: boolean;
     /** Markdown shown formatted in the viewer. */
     mdView: boolean;
     /** Panel widths in px (0: the default). */
@@ -105,6 +107,7 @@ export const config = new Doc<Config>({
       gitFold: {},
       filesOpen: false,
       gitOpen: false,
+      notesOpen: false,
       mdView: true,
       widths: {},
       recentFiles: {},
@@ -137,6 +140,7 @@ export const config = new Doc<Config>({
     isObj(ui.gitFold) &&
     isBool(ui.filesOpen) &&
     isBool(ui.gitOpen) &&
+    isBool(ui.notesOpen) &&
     isBool(ui.mdView) &&
     isObj(ui.widths) &&
     isObj(ui.recentFiles),
@@ -155,6 +159,8 @@ export interface SavedTab {
   sessionId: string | null;
   /** Script tabs: the command, typed but not run on restore. */
   run: string | null;
+  /** The notes panel's text (absent in tabs saved before notes existed). */
+  notes?: string;
 }
 
 export interface Sessions {
@@ -170,6 +176,22 @@ export const sessions = new Doc<Sessions>({
     Array.isArray(s.tabs) &&
     s.tabs.every((t) => isObj(t) && isStr(t.cwd) && (t.mode === 'claude' || t.mode === 'shell')) &&
     Number.isInteger(s.active),
+});
+
+/* ---------- notes ---------- */
+
+export interface NotesDoc {
+  /** The notes panel's text per Claude Code conversation: it outlives the tab. */
+  bySession: Record<string, StoredNote>;
+}
+
+export const notes = new Doc<NotesDoc>({
+  key: 'notes',
+  version: 1,
+  defaults: () => ({ bySession: {} }),
+  validate: (n) =>
+    isObj(n.bySession) &&
+    Object.values(n.bySession).every((x) => isObj(x) && isStr(x.text) && Number.isFinite(x.at)),
 });
 
 /* ---------- Brisa 1.0.0 (localStorage) ---------- */
@@ -258,11 +280,12 @@ async function importLegacy(): Promise<void> {
 
 /* ---------- all documents ---------- */
 
-const DOCS = [config, sessions] as const;
+const DOCS = [config, sessions, notes] as const;
 
 export const store = {
   config,
   sessions,
+  notes,
 
   async load(): Promise<void> {
     const fresh = (await platform.read('config')) === null;

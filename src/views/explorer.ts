@@ -12,6 +12,7 @@ import { platform } from '../platform';
 import { byId, S, saveConfig, ui } from '../state';
 import { el, html } from '../ui/html';
 import { icon } from '../ui/icons';
+import { toast } from '../ui/toast';
 import { G, gitRefresh, repo, run, showDiff } from './git';
 import { hidePeek, showPeek } from './links';
 import { raw } from './terminal';
@@ -53,7 +54,7 @@ const MARK: Record<string, string> = { new: 'U', mod: 'M', del: 'D' };
 // into data: URLs the first time each is used.
 let svgs: Record<string, string> | null = null;
 let iconsReq: Promise<void> | null = null;
-const loadIcons = (): Promise<void> => {
+export const loadIcons = (): Promise<void> => {
   iconsReq ??= fetch('/icons.json')
     .then((r) => r.json())
     .catch(() => ({}))
@@ -303,8 +304,31 @@ function fileNode(
   if (cls === 'del') {
     at.style.visibility = 'hidden';
     at.disabled = true;
-  } else at.onclick = () => mention(path);
+  } else {
+    at.onclick = () => mention(path);
+    r.oncontextmenu = (e) => {
+      e.preventDefault();
+      void platform
+        .popupMenu([{ text: t('explorer.moveToTrash'), action: () => void trashEntry(path) }])
+        .catch(() => {});
+    };
+  }
   return r;
+}
+
+/** Right click → to the recycle bin (recoverable, so no extra confirmation). */
+async function trashEntry(path: string): Promise<void> {
+  try {
+    await platform.fs.trash(`${FX.root}/${path}`);
+  } catch (e) {
+    const error = String((e as { message?: unknown })?.message ?? e);
+    return toast(t('explorer.couldntDelete', { name: base(path), error }), 'error');
+  }
+  const gone = (p: string) => p === path || p.startsWith(`${path}/`);
+  if (gone(FX.sel)) FX.sel = '';
+  for (const d of [...FX.dirs]) if (gone(d)) FX.dirs.delete(d);
+  await loadFiles(true);
+  void gitRefresh();
 }
 
 async function toggleDir(p: string): Promise<void> {
@@ -342,6 +366,19 @@ export async function reveal(path: string): Promise<void> {
   FX.sel = path;
   renderFiles();
   document.querySelector('#ftree .fr.sel')?.scrollIntoView({ block: 'nearest' });
+}
+
+/** An absolute path from the terminal → shown in the explorer (opened if closed). False when it is
+ *  outside the project the explorer shows. */
+export async function revealAbs(abs: string): Promise<boolean> {
+  if (!FX.open) toggleFiles(true);
+  await loadFiles(true);
+  const rootN = `${normP(FX.root || '', S.plat)}/`;
+  const p = normP(abs, S.plat);
+  if (!FX.root || !p.startsWith(rootN)) return false;
+  // From the original path: normP lower-cases on Windows, and the tree keeps the real case.
+  await reveal(abs.replace(/\\/g, '/').slice(rootN.length));
+  return true;
 }
 
 /** Last files opened per project, first in Open file. */

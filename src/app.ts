@@ -21,6 +21,7 @@ import { gitSoon, initGit, toggleGit } from './views/git';
 import { initIntegration } from './views/integration';
 import { go, initLauncher, openLauncher } from './views/launcher';
 import { attach, cleanTemp, initLinks } from './views/links';
+import { initNotes, toggleNotes } from './views/notes';
 import { trayUpdate } from './views/notify';
 import { initPalette, openFiles, openPal } from './views/palette';
 import { applyAccent, initSettings, openSettings } from './views/settings';
@@ -51,6 +52,7 @@ function registerCommands(): void {
   cmd('tab.prev', () => nextTab(-1));
   cmd('git.toggle', () => toggleGit());
   cmd('files.toggle', () => toggleFiles());
+  cmd('notes.toggle', () => toggleNotes());
   cmd('palette.open', () => openPal());
   cmd('file.open', () => openFiles());
   cmd('settings.open', () => openSettings());
@@ -119,6 +121,7 @@ async function buildMenu(): Promise<void> {
           { separator: true },
           item('files.toggle', t('app.fileExplorer')),
           item('git.toggle', t('app.gitPanel')),
+          item('notes.toggle', t('notes.title')),
         ],
       },
     ]);
@@ -163,6 +166,7 @@ function grips(): void {
     ['files', 'right', 160],
     ['gdiff', 'left', 240],
     ['git', 'left', 260],
+    ['notes', 'left', 200],
   ];
   for (const [id, side, min] of panels) {
     const panel = byId(id);
@@ -261,6 +265,7 @@ export async function start(): Promise<void> {
   initTasks();
   initViewer();
   initExplorer();
+  initNotes();
   initLinks();
   initPalette();
   initSettings();

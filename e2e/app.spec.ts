@@ -136,3 +136,39 @@ test('the interface switches to English', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'New session' })).toBeVisible();
   await expect(page.locator('#welcome')).toContainText('lightweight terminal');
 });
+
+test('notes: per tab, sent to the terminal, kept after a reload', async ({ page }) => {
+  await openProject(page);
+  // The integration offer (a modal) shows once a tab is open: dismissed so it doesn't cover the panel.
+  await page
+    .getByRole('dialog', { name: 'Integración con Claude Code' })
+    .getByRole('button', { name: 'Ahora no' })
+    .click();
+  await page.locator('#notesbtn').click();
+  const notes = page.getByRole('textbox', { name: 'Notas' });
+  await expect(notes).toBeVisible();
+  await notes.fill('borrar esto');
+  // Clearing asks first.
+  await page.locator('#nclear').click();
+  await expect(page.locator('#nclear')).toHaveText('¿Vaciar la nota?');
+  await page.locator('#nclear').click();
+  await expect(notes).toHaveValue('');
+  await notes.fill('revisar el login');
+  await page.locator('#nsend').click();
+  const screen = () =>
+    page.evaluate(() => {
+      // biome-ignore lint/suspicious/noExplicitAny: the dev-only debug handle (src/app.ts).
+      const b = (window as any).__app.S.active.term.buffer.active;
+      let text = '';
+      for (let i = 0; i < b.length; i++)
+        text += `${b.getLine(i)?.translateToString(true) ?? ''}
+`;
+      return text;
+    });
+  await expect.poll(screen).toContain('revisar el login');
+  // Saved with the tab (after a short pause) and restored on reload, with the panel open.
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.locator('#notes')).toBeVisible();
+  await expect(notes).toHaveValue('revisar el login');
+});

@@ -175,6 +175,11 @@ export const browser: Platform = {
       picked.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })),
     );
   },
+  async pickPaths() {
+    return [];
+  },
+  // The browser has no paths: drops go through the HTML5 events (views/links.ts).
+  onFileDrop() {},
   async openText(filter) {
     const [f] = await pick(accept(filter.extensions), false);
     return f ? f.text() : null;

@@ -11,6 +11,7 @@ import { FX, fileItems, toggleFiles } from './explorer';
 import { openFind } from './find';
 import { G, git, NET, repo, switchTo, toggleGit } from './git';
 import { go, openLauncher } from './launcher';
+import { notesOpen, toggleNotes } from './notes';
 import { commandItems, loadScripts, type PaletteItem, runScript } from './project';
 import { openSettings } from './settings';
 import { duplicate, modName, rename } from './tabs';
@@ -93,6 +94,7 @@ async function palItems(): Promise<PaletteItem[]> {
     `${k}B`,
   );
   add('actions', G.open ? t('palette.hideGitPanel') : t('palette.showGitPanel'), () => toggleGit(), `${k}G`);
+  add('actions', notesOpen() ? t('notes.hide') : t('notes.show'), () => toggleNotes(), `${k}N`);
   if (st) {
     add('actions', t('palette.newParallelTask'), askWorktree, t('palette.branchFolderClaudeWork'));
     const net: [keyof typeof NET, string][] = [

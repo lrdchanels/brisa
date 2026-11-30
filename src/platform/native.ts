@@ -67,7 +67,7 @@ function spawnPty(opts: Parameters<Platform['spawnPty']>[0]): Pty {
   };
 }
 
-const TIERS = { quick: 'haiku', review: 'sonnet' } as const;
+const TIERS = { quick: 'haiku' } as const;
 
 /** Context menu → Tauri menu items. */
 async function popupItems(items: PopupItem[]): Promise<unknown[]> {
@@ -112,6 +112,19 @@ export const native: Platform = {
   async pickFiles({ title, filters, multiple = false }) {
     // Raw bytes (tauri::ipc::Response) arrive as an ArrayBuffer.
     return unpackFiles(await invoke<ArrayBuffer>('pick_files', { title, filters, multiple }));
+  },
+  pickPaths(title) {
+    return invoke<string[]>('pick_paths', { title });
+  },
+  onFileDrop(cb) {
+    // Positions arrive in physical pixels; the DOM works in CSS pixels.
+    void import('@tauri-apps/api/webview').then(({ getCurrentWebview }) =>
+      getCurrentWebview().onDragDropEvent(({ payload: p }) => {
+        const r = devicePixelRatio || 1;
+        const pos = 'position' in p ? { x: p.position.x / r, y: p.position.y / r } : { x: -1, y: -1 };
+        cb({ type: p.type, paths: 'paths' in p ? p.paths : [], ...pos });
+      }),
+    );
   },
   openText(filter) {
     return invoke<string | null>('open_text', { filter });

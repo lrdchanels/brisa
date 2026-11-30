@@ -19,6 +19,7 @@ export const en: Messages = {
     'A new version of Brisa is available ({version}): install it from Settings.',
   'app.view': 'View',
 
+  'attach.chooseFiles': 'Choose the files to attach',
   'attach.couldntAttach': "Couldn't attach {name}: {error}",
 
   'common.amendLast': '✎ Amend last',
@@ -50,7 +51,6 @@ export const en: Messages = {
   'common.parallelTasksWorktrees': 'Parallel tasks (worktrees)',
   'common.pink': 'Pink',
   'common.recent': 'Recent',
-  'common.review': 'Review',
   'common.session': 'Session',
   'common.settings': 'Settings',
   'common.smallerText': 'Smaller text',
@@ -75,8 +75,11 @@ export const en: Messages = {
 
   'explorer.clickViewDoubleClick': 'Click: view · double-click: open',
   'explorer.editedClaudeSession': 'Edited by Claude in this session',
+  'explorer.couldntDelete': "Couldn't delete {name}: {error}",
   'explorer.emptyFolder': 'Empty folder',
   'explorer.mentionClaude': 'Mention in Claude (@)',
+  'explorer.outsideProject': "That file is outside the project, so it isn't in the explorer.",
+  'explorer.moveToTrash': 'Move to trash',
 
   'find.of': '{i} of {n}',
 
@@ -143,6 +146,19 @@ export const en: Messages = {
   'launcher.noSubfolders': 'No subfolders',
   'launcher.notFolder': 'not a folder',
 
+  'notes.clear': 'Clear',
+  'notes.clearConfirm': 'Empty the note?',
+  'notes.copied': 'Note copied.',
+  'notes.copyHint': 'Copies the selection or, with nothing selected, the whole note',
+  'notes.couldntCopy': "Couldn't copy.",
+  'notes.hide': 'Hide notes',
+  'notes.paste': 'Paste',
+  'notes.pasteHint': 'Pastes the clipboard at the cursor',
+  'notes.placeholder': 'Notes for this tab…',
+  'notes.send': 'Send to Claude',
+  'notes.sendHint': 'Types the selection (or the whole note) into the terminal, without pressing Enter',
+  'notes.show': 'Show notes',
+  'notes.title': 'Notes',
   'palette.actions': 'Actions',
   'palette.branches': 'Branches',
   'palette.branchFolderClaudeWork': 'branch + folder + Claude at work',
@@ -237,7 +253,6 @@ export const en: Messages = {
   'shell.git': 'git',
   'shell.goBackEarlierPrompt': 'go back to an earlier prompt (/rewind)',
   'shell.goUp': 'go up',
-  'shell.haveClaudeFix': 'Have Claude fix it',
   'shell.import': 'Import',
   'shell.language': 'Language',
   'shell.lightweightTerminalMadeWorking': 'A lightweight terminal made for working with Claude Code.',
@@ -259,7 +274,6 @@ export const en: Messages = {
   'shell.refresh': 'Refresh',
   'shell.savesUncommittedChangesIncluding':
     'Saves your uncommitted changes (including new files) and leaves the folder clean',
-  'shell.sendsReviewClaudeSo': 'Sends the review to Claude so it fixes the problems',
   'shell.settingsFile': 'Settings file',
   'shell.shell': 'shell',
   'shell.shiftEnterMultiLine': 'Shift+Enter for multi-line input.',
@@ -293,7 +307,6 @@ export const en: Messages = {
   'tasks.cantFindCommonAncestor': "Can't find the common ancestor of {branch} and {main}.",
   'tasks.changesFromTask': 'Changes from task {branch}',
   'tasks.claude': 'Claude: {state}',
-  'tasks.claudeReviewingChanges': '_Claude is reviewing the changes…_',
   'tasks.closed': 'closed',
   'tasks.commitPendingChangesMerge': 'Commit pending changes, merge {branch} into {main} and remove the task',
   'tasks.commitsMergeFilesUncommitted': '{ahead} commits to merge · {dirty} files with uncommitted changes',
@@ -301,7 +314,6 @@ export const en: Messages = {
     '{branch} and {main} conflict; nothing was changed. Ask Claude in {main} to do the merge and resolve the conflicts.',
   'tasks.copied': '(copied: {files})',
   'tasks.couldntMerge': "Couldn't merge",
-  'tasks.couldntReview': "Couldn't review: {error}",
   'tasks.createsBranchFolderTask':
     'Creates a branch and a folder for the task, and opens Claude there in plan mode with the task. Shift+Enter: start working right away.',
   'tasks.createTask': 'create task',
@@ -313,8 +325,6 @@ export const en: Messages = {
   'tasks.finish2': 'Finish',
   'tasks.finishingCommittingPendingChanges': 'Finishing {branch}: committing pending changes…',
   'tasks.finishPush': 'Finish and push?',
-  'tasks.fixTheseProblemsFound':
-    "Fix these problems found by a code review (if any of them isn't clear to you, tell me instead of changing it):",
   'tasks.force': 'Force?',
   'tasks.hasUncommittedChangesForcing':
     'It has uncommitted changes. Forcing loses them: click × and «Force?» to remove it anyway.',
@@ -331,9 +341,6 @@ export const en: Messages = {
   'tasks.noBranch': 'no branch',
   'tasks.noneUseNewTask': 'None. Use «+ New task» to work in parallel.',
   'tasks.notOpen': 'not open',
-  'tasks.quickReviewChangesClaude': 'Quick review of the changes with Claude',
-  'tasks.readFixProblemsCode':
-    "Read {file} and fix the problems in that code review (if any of them isn't clear to you, tell me instead of changing it).",
   'tasks.ready': 'ready',
   'tasks.remove': 'Remove?',
   'tasks.removeTaskClosesTab':
@@ -341,11 +348,7 @@ export const en: Messages = {
   'tasks.removing': 'removing…',
   'tasks.removingWorktree': 'Removing worktree…',
   'tasks.repositorysMainFolderCant': "The repository's main folder can't be removed.",
-  'tasks.reviewChanges': 'Review of the changes in {branch}',
-  'tasks.reviewSentClaude': 'Review sent to Claude.',
-  'tasks.reviewTask': 'Review of task {branch}',
   'tasks.samePlusPush': 'The same, plus push {main}',
-  'tasks.tabReviewedNoLonger': 'The tab you reviewed is no longer open.',
   'tasks.taskCompared': 'Task {branch} compared to {main}',
   'tasks.taskCreated': 'Task {name} created',
   'tasks.taskFinishedMergedInto': 'Task {branch} finished: merged into {main} and removed.',
@@ -357,7 +360,6 @@ export const en: Messages = {
   'tasks.taskRemovedBranchDeleted': 'Task removed and branch {branch} deleted.',
   'tasks.taskRemovedBranchIsnt':
     "Task removed. Branch {branch} isn't merged, so it's kept to avoid losing work.",
-  'tasks.thereAreNoChanges': 'There are no changes to review.',
   'tasks.waiting': 'waiting for you',
   'tasks.whatShouldClaudeDo': 'What should Claude do? e.g. fix login when the email has uppercase letters',
   'tasks.working': 'working',

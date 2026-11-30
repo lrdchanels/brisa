@@ -196,6 +196,7 @@ fn main() {
             storage::storage_dir,
             storage::log_dir,
             files::pick_files,
+            files::pick_paths,
             files::open_text,
             files::save_as,
             os_info,

@@ -1,5 +1,6 @@
 //! Files the user chooses. Dialogs open here, in Rust, so the webview never passes a path and
-//! cannot read or write anything the user did not pick.
+//! cannot read or write anything the user did not pick. `pick_paths` only returns the chosen paths
+//! (attachments: they are typed into Claude Code, which reads the files).
 
 use crate::error::{AppError, Result};
 use serde::Deserialize;
@@ -93,6 +94,31 @@ pub async fn pick_files(
     Ok(Response::new(pack(&files)))
 }
 
+/// Paths as the text typed into a terminal (lossy on invalid UTF-8, like the rest of the app).
+fn path_strings(paths: impl IntoIterator<Item = PathBuf>) -> Vec<String> {
+    paths
+        .into_iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect()
+}
+
+/// Dialog to choose files to attach → their absolute paths (empty if cancelled). Nothing is read:
+/// the paths are typed into the terminal and Claude Code reads the files itself.
+#[tauri::command]
+pub async fn pick_paths(app: AppHandle, title: Option<String>) -> Result<Vec<String>> {
+    let mut d = app.dialog().file();
+    if let Some(t) = title {
+        d = d.set_title(t);
+    }
+    let picked = d
+        .blocking_pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .map(to_path)
+        .collect::<Result<Vec<_>>>()?;
+    Ok(path_strings(picked))
+}
+
 /// Dialog to open a text file → its contents, or None if cancelled.
 #[tauri::command]
 pub async fn open_text(app: AppHandle, filter: Filter) -> Result<Option<String>> {
@@ -145,6 +171,13 @@ mod tests {
         want.extend_from_slice("añ.csv".as_bytes());
         want.extend_from_slice(&[2, 0, 0, 0, 1, 2, 1, 0, 0, 0, b'b', 0, 0, 0, 0]);
         assert_eq!(out, want);
+    }
+
+    #[test]
+    fn paths_become_strings() {
+        let p = std::env::temp_dir().join("añ b.txt");
+        assert_eq!(path_strings([p.clone()]), vec![p.to_string_lossy().into_owned()]);
+        assert!(path_strings(Vec::new()).is_empty());
     }
 
     #[test]

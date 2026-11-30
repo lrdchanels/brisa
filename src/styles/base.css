@@ -330,6 +330,7 @@ select {
 }
 #new,
 #cfgbtn,
+#notesbtn,
 #filesbtn {
   width: 28px;
   height: 28px;
@@ -343,10 +344,12 @@ select {
 }
 #new:hover,
 #cfgbtn:hover,
+#notesbtn:hover,
 #filesbtn:hover {
   background: var(--hover);
   color: var(--ink);
 }
+#notesbtn.on,
 #filesbtn.on {
   color: var(--acc-ink);
   background: var(--acc-soft);

@@ -1,5 +1,7 @@
 // Attachments (paste, drop, the Attach chip), clickable paths in terminal output, image previews
 // on hover, and the terminal's right click (copy with a selection, paste without).
+// In the app, dropped and chosen files are attached by their own path; only pasted images (which
+// have no file) are saved to a temporary folder first.
 
 import { t } from '../i18n';
 import { linkable } from '../lib/icons';
@@ -8,6 +10,8 @@ import { base, quotePath, resolvePath } from '../lib/paths';
 import { platform } from '../platform';
 import { byId, S } from '../state';
 import type { IBufferLine, ILink, Terminal } from '../ui/libs';
+import { toast } from '../ui/toast';
+import { revealAbs } from './explorer';
 import { copySel, pasteClip } from './terminal';
 import { hideDrop, V, viewDropped, viewFile } from './viewer';
 
@@ -16,8 +20,17 @@ const sep = () => (S.plat === 'win32' ? '\\' : '/');
 /** Recently attached paths, to recognise them even when Claude Code splits them over rows. */
 const attached: string[] = [];
 
-/** Claude Code attaches a file when it gets its path: what was chosen is saved in a temporary
- *  folder and its path typed in. */
+/** Claude Code attaches a file when it gets its path: the paths are typed into the tab. */
+export function attachPaths(paths: string[], tab = S.active): void {
+  if (!tab || tab.dead || !paths.length) return;
+  attached.unshift(...paths);
+  attached.length = Math.min(attached.length, 20);
+  void tab.pty?.write(`${paths.map(quotePath).join(' ')} `).catch(() => {});
+  if (tab === S.active) tab.term.focus();
+}
+
+/** Contents without a file of their own (pasted images, the browser build): saved in a temporary
+ *  folder and that path attached. */
 export async function attach(files: File[]): Promise<void> {
   const tab = S.active;
   if (!tab || tab.dead || !files.length) return;
@@ -28,22 +41,24 @@ export async function attach(files: File[]): Promise<void> {
     const path = `${dir}${sep()}${Date.now().toString(36)}-${attachName(f.name, f.type)}`;
     try {
       await platform.fs.write(path, new Uint8Array(await f.arrayBuffer()));
-      paths.push(quotePath(path));
-      attached.unshift(path);
-      attached.length = Math.min(attached.length, 20);
+      paths.push(path);
     } catch (e) {
       const error = String((e as { message?: unknown })?.message ?? e);
       if (!tab.dead)
         tab.term.write(`\r\n\x1b[31m${t('attach.couldntAttach', { name: f.name, error })}\x1b[0m\r\n`);
     }
   }
-  if (paths.length && !tab.dead) {
-    void tab.pty?.write(`${paths.join(' ')} `).catch(() => {});
-    if (tab === S.active) tab.term.focus();
-  }
+  attachPaths(paths, tab);
 }
 
-/** Temporary attachments (pasted or dropped images) older than `days` are deleted. */
+/** The Attach chip: in the app a native dialog gives the files' own paths; in the browser, the
+ *  file input (copies). */
+export async function pickAttach(): Promise<void> {
+  if (!platform.isApp) return byId('filein').click();
+  attachPaths(await platform.pickPaths(t('attach.chooseFiles')).catch(() => []));
+}
+
+/** Temporary attachments (pasted images) older than `days` are deleted. */
 export async function cleanTemp(days: number): Promise<void> {
   const dir = `${S.tmp}${sep()}brisa`;
   const files = await platform.fs.readdir(dir).catch(() => []);
@@ -164,7 +179,8 @@ function logicalLine(buf: BufferLike, row: number): { text: string; a: number } 
   return { text, a };
 }
 
-/** Image → hover preview and click to open; anything else → click to see it in the viewer (at its line with :N). */
+/** Image → hover preview and click to open; anything else → click to see it in the viewer (at its line
+ *  with :N). Ctrl+click (⌘ on macOS) shows it in the file explorer. */
 export function pathLinks(term: Terminal): void {
   term.registerLinkProvider({
     async provideLinks(y, cb) {
@@ -196,7 +212,12 @@ export function pathLinks(term: Terminal): void {
           if (IMG.test(f.abs)) void showPeek(f.abs, e, { term, range: f.range });
         },
         leave: hidePeek,
-        activate: () => {
+        activate: (e) => {
+          // Ctrl+click (⌘ on macOS): where it is, in the file explorer.
+          if (S.isMac ? e.metaKey : e.ctrlKey) {
+            void revealAbs(f.abs).then((ok) => ok || toast(t('explorer.outsideProject'), 'error'));
+            return;
+          }
           if (IMG.test(f.abs)) void platform.openPath(f.abs).catch(() => {});
           else void viewFile(f.abs, f.line, f.p);
         },
@@ -253,12 +274,38 @@ export function initLinks(): void {
     if (V.dragShown && !V.vt.length) gdiff.hidden = true;
     hideDrop();
   };
-  document.addEventListener('dragenter', (e) => {
-    if (!S.active || !hasFiles(e) || dragDepth++) return;
+  const startDrag = () => {
     V.dragShown = gdiff.hidden === true;
     gdiff.hidden = false;
     gdiff.classList.add('see');
     byId('gddrop').hidden = false;
+  };
+  document.addEventListener('dragenter', (e) => {
+    if (!S.active || !hasFiles(e) || dragDepth++) return;
+    startDrag();
+  });
+  // In the app the webview's drop handler gives the dropped files' own paths (the HTML5 events
+  // above don't fire for files from outside): on the viewer each opens in a tab, on the terminal
+  // they are attached as they are, without copies.
+  let dragging = false;
+  const zone = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('#stage, #gdiff')?.id;
+  platform.onFileDrop((e) => {
+    if (e.type === 'enter') {
+      dragging = !!S.active;
+      if (dragging) startDrag();
+      return;
+    }
+    if (!dragging) return;
+    if (e.type === 'over') {
+      stage.classList.toggle('drop', zone(e.x, e.y) === 'stage');
+      return;
+    }
+    dragging = false;
+    stage.classList.remove('drop', 'see');
+    const where = e.type === 'drop' ? zone(e.x, e.y) : undefined;
+    if (where === 'gdiff') for (const p of e.paths) void viewFile(p, 0, base(p));
+    else if (where === 'stage') attachPaths(e.paths);
+    endDrag();
   });
   document.addEventListener('dragleave', (e) => {
     if (hasFiles(e) && dragDepth && !--dragDepth) endDrag();

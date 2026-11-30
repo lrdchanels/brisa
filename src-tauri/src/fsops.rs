@@ -205,7 +205,14 @@ pub async fn fs_rm(path: String) -> Result<()> {
 
 #[tauri::command]
 pub async fn fs_trash(path: String) -> Result<()> {
-    bg(move || trash::delete(expand(&path)).map_err(|e| AppError::Failed(format!("{e}: {path}")))).await
+    bg(move || {
+        let p = expand(&path);
+        if protected(&p) {
+            return Err(AppError::NotAllowed(path));
+        }
+        trash::delete(p).map_err(|e| AppError::Failed(format!("{e}: {path}")))
+    })
+    .await
 }
 
 /// Neither the home folder nor a drive root (nor anything above home): a recursive delete there

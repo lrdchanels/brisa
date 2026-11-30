@@ -20,6 +20,7 @@ export const es = {
   'app.newVersionBrisaAvailable': 'Hay una versión nueva de Brisa ({version}): instálala desde Ajustes.',
   'app.view': 'Ver',
 
+  'attach.chooseFiles': 'Elige los archivos que adjuntar',
   'attach.couldntAttach': 'No se pudo adjuntar {name}: {error}',
 
   'common.amendLast': '✎ Corregir último',
@@ -51,7 +52,6 @@ export const es = {
   'common.parallelTasksWorktrees': 'Tareas en paralelo (worktrees)',
   'common.pink': 'Rosa',
   'common.recent': 'Recientes',
-  'common.review': 'Revisar',
   'common.session': 'Sesión',
   'common.settings': 'Ajustes',
   'common.smallerText': 'Texto más pequeño',
@@ -76,8 +76,11 @@ export const es = {
 
   'explorer.clickViewDoubleClick': 'Clic: ver · doble clic: abrir',
   'explorer.editedClaudeSession': 'Editado por Claude en esta sesión',
+  'explorer.couldntDelete': 'No se pudo eliminar {name}: {error}',
   'explorer.emptyFolder': 'Carpeta vacía',
   'explorer.mentionClaude': 'Mencionar en Claude (@)',
+  'explorer.outsideProject': 'Ese archivo está fuera del proyecto: no aparece en el explorador.',
+  'explorer.moveToTrash': 'Mover a la papelera',
 
   'find.of': '{i} de {n}',
 
@@ -143,6 +146,19 @@ export const es = {
   'launcher.noSubfolders': 'Sin subcarpetas',
   'launcher.notFolder': 'no es una carpeta',
 
+  'notes.clear': 'Limpiar',
+  'notes.clearConfirm': '¿Vaciar la nota?',
+  'notes.copied': 'Nota copiada.',
+  'notes.copyHint': 'Copia lo seleccionado o, sin selección, toda la nota',
+  'notes.couldntCopy': 'No se pudo copiar.',
+  'notes.hide': 'Ocultar notas',
+  'notes.paste': 'Pegar',
+  'notes.pasteHint': 'Pega el portapapeles donde está el cursor',
+  'notes.placeholder': 'Notas de esta pestaña…',
+  'notes.send': 'Enviar a Claude',
+  'notes.sendHint': 'Escribe lo seleccionado (o toda la nota) en el terminal, sin pulsar Enter',
+  'notes.show': 'Mostrar notas',
+  'notes.title': 'Notas',
   'palette.actions': 'Acciones',
   'palette.branches': 'Ramas',
   'palette.branchFolderClaudeWork': 'rama + carpeta + Claude trabajando',
@@ -237,7 +253,6 @@ export const es = {
   'shell.git': 'git',
   'shell.goBackEarlierPrompt': 'volver a un prompt anterior (/rewind)',
   'shell.goUp': 'subir',
-  'shell.haveClaudeFix': 'Que Claude lo arregle',
   'shell.import': 'Importar',
   'shell.language': 'Idioma',
   'shell.lightweightTerminalMadeWorking': 'Una terminal ligera hecha para trabajar con Claude Code.',
@@ -259,7 +274,6 @@ export const es = {
   'shell.refresh': 'Actualizar',
   'shell.savesUncommittedChangesIncluding':
     'Guarda tus cambios sin commit (y los nuevos) y deja la carpeta limpia',
-  'shell.sendsReviewClaudeSo': 'Envía la revisión a Claude para que corrija los problemas',
   'shell.settingsFile': 'Configuración',
   'shell.shell': 'shell',
   'shell.shiftEnterMultiLine': 'Shift+Enter para escribir en varias líneas.',
@@ -293,7 +307,6 @@ export const es = {
   'tasks.cantFindCommonAncestor': 'No encuentro el punto en común entre {branch} y {main}.',
   'tasks.changesFromTask': 'Cambios de la tarea {branch}',
   'tasks.claude': 'Claude: {state}',
-  'tasks.claudeReviewingChanges': '_Claude está revisando los cambios…_',
   'tasks.closed': 'cerrada',
   'tasks.commitPendingChangesMerge': 'Commit de lo pendiente, merge de {branch} en {main} y quitar la tarea',
   'tasks.commitsMergeFilesUncommitted':
@@ -302,7 +315,6 @@ export const es = {
     'Hay conflictos entre {branch} y {main}; no he cambiado nada. Pide a Claude en {main} que haga el merge y resuelva los conflictos.',
   'tasks.copied': '(copiados: {files})',
   'tasks.couldntMerge': 'No se pudo fusionar',
-  'tasks.couldntReview': 'No se pudo revisar: {error}',
   'tasks.createsBranchFolderTask':
     'Crea una rama y una carpeta para la tarea, y abre Claude allí en modo plan con el encargo. Mayús+Enter: que empiece a trabajar directamente.',
   'tasks.createTask': 'crear tarea',
@@ -314,8 +326,6 @@ export const es = {
   'tasks.finish2': 'Terminar',
   'tasks.finishingCommittingPendingChanges': 'Terminando {branch}: commit de lo pendiente…',
   'tasks.finishPush': '¿Terminar y subir?',
-  'tasks.fixTheseProblemsFound':
-    'Corrige estos problemas que ha encontrado una revisión de código (si alguno no lo ves claro, dímelo en vez de cambiarlo):',
   'tasks.force': '¿Forzar?',
   'tasks.hasUncommittedChangesForcing':
     'Tiene cambios sin commit. Si lo fuerzas se pierden: pulsa × y «¿Forzar?» para quitarlo igualmente.',
@@ -332,9 +342,6 @@ export const es = {
   'tasks.noBranch': 'sin rama',
   'tasks.noneUseNewTask': 'Ninguno. Usa «+ Nueva tarea» para trabajar en paralelo.',
   'tasks.notOpen': 'sin abrir',
-  'tasks.quickReviewChangesClaude': 'Revisión rápida de los cambios con Claude',
-  'tasks.readFixProblemsCode':
-    'Lee {file} y corrige los problemas de esa revisión de código (si alguno no lo ves claro, dímelo en vez de cambiarlo).',
   'tasks.ready': 'lista',
   'tasks.remove': '¿Quitar?',
   'tasks.removeTaskClosesTab':
@@ -342,11 +349,7 @@ export const es = {
   'tasks.removing': 'quitando…',
   'tasks.removingWorktree': 'Quitando worktree…',
   'tasks.repositorysMainFolderCant': 'La carpeta principal del repositorio no se puede quitar.',
-  'tasks.reviewChanges': 'Revisión de los cambios en {branch}',
-  'tasks.reviewSentClaude': 'Revisión enviada a Claude.',
-  'tasks.reviewTask': 'Revisión de la tarea {branch}',
   'tasks.samePlusPush': 'Lo mismo y además push de {main}',
-  'tasks.tabReviewedNoLonger': 'La pestaña que revisaste ya no está abierta.',
   'tasks.taskCompared': 'Tarea {branch} respecto a {main}',
   'tasks.taskCreated': 'Tarea {name} creada',
   'tasks.taskFinishedMergedInto': 'Tarea {branch} terminada: fusionada en {main} y quitada.',
@@ -358,7 +361,6 @@ export const es = {
   'tasks.taskRemovedBranchDeleted': 'Tarea quitada y rama {branch} borrada.',
   'tasks.taskRemovedBranchIsnt':
     'Tarea quitada. La rama {branch} no está fusionada, así que la conservo para no perder trabajo.',
-  'tasks.thereAreNoChanges': 'No hay cambios que revisar.',
   'tasks.waiting': 'te espera',
   'tasks.whatShouldClaudeDo':
     '¿Qué tiene que hacer Claude? p. ej. arregla el login cuando el email lleva mayúsculas',
