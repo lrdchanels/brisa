@@ -1,6 +1,6 @@
 [package]
 name = "brisa"
-version = "0.1.0"
+version = "0.2.0"
 description = "Una terminal ligera hecha para trabajar con Claude Code"
 license = "MIT"
 authors = ["lrdchanels"]
