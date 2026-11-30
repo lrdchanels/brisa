@@ -4,7 +4,7 @@
 
 /** Names of the JSON documents the app may store. Must match ALLOWED in src-tauri/src/storage.rs
  *  (a unit test checks it). Add a key in both places to persist a new document. */
-export const STORE_KEYS = ['config', 'sessions'] as const;
+export const STORE_KEYS = ['config', 'sessions', 'notes'] as const;
 export type StoreKey = (typeof STORE_KEYS)[number];
 
 export interface FileFilter {
@@ -12,6 +12,13 @@ export interface FileFilter {
   name: string;
   /** Without the dot: ['json']. */
   extensions: string[];
+}
+
+export interface FileDrop {
+  type: 'enter' | 'over' | 'drop' | 'leave';
+  paths: string[];
+  x: number;
+  y: number;
 }
 
 export interface PickedFile {
@@ -138,8 +145,8 @@ export interface RunResult {
   err: string;
 }
 
-/** Which model `claude -p` uses: quick (Haiku, short texts), review (Sonnet), or the user's default. */
-export type ModelTier = 'quick' | 'review';
+/** Which model `claude -p` uses: quick (Haiku, short texts) or the user's default. */
+export type ModelTier = 'quick';
 
 export interface SampleOptions {
   modelTier?: ModelTier;
@@ -178,6 +185,10 @@ export interface Platform {
 
   /* files chosen by the user; dialogs open in Rust, so the webview never handles paths */
   pickFiles(opts: { title?: string; filters: FileFilter[]; multiple?: boolean }): Promise<PickedFile[]>;
+  /** Dialog to choose files to attach → their absolute paths ([] if cancelled or in the browser). */
+  pickPaths(title?: string): Promise<string[]>;
+  /** Files dragged over the window from outside, with their paths (app only; position in CSS px). */
+  onFileDrop(cb: (e: FileDrop) => void): void;
   openText(filter: FileFilter): Promise<string | null>;
   /** Asks where to save and writes the text. Returns the path, or null if cancelled. */
   saveAs(opts: { fileName: string; contents: string; filter: FileFilter }): Promise<string | null>;

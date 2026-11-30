@@ -269,30 +269,63 @@ export function tabMenu(tab: Tab): void {
     .catch(() => {});
 }
 
-const DND = 'application/x-brisa-tab';
-
+/** Reordering by dragging, with pointer events: HTML5 drag and drop does not work in the app on
+ *  Windows while the webview's own file drop is on (needed to get dropped files' paths). */
 function tabDnD(b: HTMLElement, tab: Tab): void {
-  b.draggable = true;
-  b.ondragstart = (e) => {
-    e.dataTransfer?.setData(DND, String(tab.id));
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  let start: { x: number; y: number } | null = null;
+  let dragging = false;
+  let over: Tab | null = null;
+  let dragged = false;
+  b.addEventListener(
+    'click',
+    (e) => {
+      if (dragged) e.stopImmediatePropagation();
+    },
+    true,
+  );
+  const tabAt = (x: number, y: number) => {
+    const node = document.elementFromPoint(x, y)?.closest('.tab');
+    return S.tabs.find((t) => t.node === node) ?? null;
   };
-  b.ondragover = (e) => {
-    if (e.dataTransfer?.types.includes(DND)) {
-      e.preventDefault();
-      b.classList.add('over');
+  const mark = (t: Tab | null) => {
+    if (over === t) return;
+    over?.node?.classList.remove('over');
+    over = t;
+    over?.node?.classList.add('over');
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || (e.target as Element).closest('.x, input')) return;
+    start = { x: e.clientX, y: e.clientY };
+  });
+  b.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    if (!dragging) {
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+      dragging = true;
+      b.setPointerCapture(e.pointerId);
     }
-  };
-  b.ondragleave = () => b.classList.remove('over');
-  b.ondrop = (e) => {
-    e.preventDefault();
-    b.classList.remove('over');
-    const from = S.tabs.findIndex((x) => x.id === Number(e.dataTransfer?.getData(DND)));
-    if (from < 0 || S.tabs[from] === tab) return; // dropping a tab on itself does not move it
-    const [moved] = S.tabs.splice(from, 1);
-    if (!moved) return;
-    S.tabs.splice(S.tabs.indexOf(tab) + (from <= S.tabs.indexOf(tab) ? 1 : 0), 0, moved);
+    const t = tabAt(e.clientX, e.clientY);
+    mark(t === tab ? null : t);
+  });
+  const end = (drop: boolean) => {
+    const target = over;
+    mark(null);
+    start = null;
+    if (!dragging) return;
+    dragging = false;
+    // The click that follows the drag (dispatched before any timer) does not select the tab.
+    dragged = true;
+    setTimeout(() => {
+      dragged = false;
+    }, 0);
+    if (!drop || !target) return;
+    const from = S.tabs.indexOf(tab);
+    if (from < 0) return;
+    S.tabs.splice(from, 1);
+    S.tabs.splice(S.tabs.indexOf(target) + (from <= S.tabs.indexOf(target) ? 1 : 0), 0, tab);
     renderTabs();
     saveSession();
   };
+  b.addEventListener('pointerup', () => end(true));
+  b.addEventListener('pointercancel', () => end(false));
 }

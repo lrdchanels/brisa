@@ -1,4 +1,4 @@
-// Prompts Brisa sends to `claude -p`: commit messages and code reviews, in the interface language.
+// Prompts Brisa sends to `claude -p`: commit messages, in the interface language.
 // They are instructions for Claude, not UI copy, so they live here and not in the dictionaries.
 
 import type { Locale } from '../i18n';
@@ -62,26 +62,6 @@ ${log.trim() || '(ninguno)'}
 Diff:
 ${cut(diff, 24000)}`;
 }
-
-/** The review comes back as markdown with [path:line](#open=path:line) links the viewer opens. */
-export function reviewPrompt(lang: Locale, diff: string, news: string[]): string {
-  const big = diff.length > 60000;
-  if (lang === 'en')
-    return `Review these changes as a demanding but brief code reviewer. Point out only real problems: bugs, unhandled cases, leftover debug code, secrets or sensitive data, half-finished work and security risks. Do not comment on style or taste.
-For each problem, one bullet that starts with a markdown link to the path and line of the new file, exactly like this: [path/file.ext:42](#open=path/file.ext:42), followed by one sentence. Group them under «## Important» and «## Minor». If you see no problems, say so in one line. Respond in English and do not repeat the diff.
-${news.length ? `\nNew untracked files (not in the diff): ${news.join(', ')}\n` : ''}
-Diff${big ? ' (truncated)' : ''}:
-${cut(diff, 60000)}`;
-  return `Revisa estos cambios como un revisor de código exigente pero breve. Señala solo problemas reales: bugs, casos no contemplados, código de depuración olvidado, secretos o datos sensibles, cosas a medias y riesgos de seguridad. No comentes estilo ni gustos.
-Para cada problema, una viñeta que empiece por un enlace markdown con la ruta y la línea del archivo nuevo, exactamente así: [ruta/archivo.ext:42](#open=ruta/archivo.ext:42), seguido de una frase. Agrúpalos en «## Importante» y «## Menor». Si no ves problemas, dilo en una línea. Responde en español y no repitas el diff.
-${news.length ? `\nArchivos nuevos sin seguimiento (no están en el diff): ${news.join(', ')}\n` : ''}
-Diff${big ? ' (recortado)' : ''}:
-${cut(diff, 60000)}`;
-}
-
-/** A review's text with the #open= links turned into plain "path:line", to send to Claude. */
-export const reviewForClaude = (review: string): string =>
-  review.replace(/\[([^\]]+)\]\(#open=[^)]*\)/g, '$1');
 
 /** Claude sometimes wraps the answer in a code fence. */
 export const unfence = (text: string): string =>

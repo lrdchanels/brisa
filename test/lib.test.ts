@@ -24,6 +24,7 @@ import {
 import { balanceLines, diffClass, highlightDiff, langOf } from '../src/lib/highlight';
 import { iconName, linkable } from '../src/lib/icons';
 import { attachedPieces, attachName, pathsIn } from '../src/lib/links';
+import { insertAt, noteOnNewSession, putNote, selectedOrAll } from '../src/lib/notes';
 import { unpackFiles } from '../src/lib/pack';
 import {
   base,
@@ -40,7 +41,7 @@ import {
   trim,
 } from '../src/lib/paths';
 import { commandInfo, scriptsOf, sortCommands, topCommands } from '../src/lib/project';
-import { commitPrompt, reviewForClaude, unfence } from '../src/lib/prompts';
+import { commitPrompt, unfence } from '../src/lib/prompts';
 import { epoch, fmtLeft, meterLevel, textOn } from '../src/lib/usage';
 
 describe('errors', () => {
@@ -376,7 +377,33 @@ describe('prompts', () => {
     expect(commitPrompt('en', { log: 'a', stat: '', diff: 'd', news: ['n.ts'] })).toContain(
       'New untracked files:\nn.ts',
     );
-    expect(reviewForClaude('- [a.ts:3](#open=a.ts:3) bug')).toBe('- a.ts:3 bug');
     expect(unfence('```\nfeat: x\n```')).toBe('feat: x');
+  });
+});
+
+describe('notes', () => {
+  it('acts on the selection or on everything', () => {
+    expect(selectedOrAll('hola mundo', 0, 4)).toBe('hola');
+    expect(selectedOrAll('hola mundo', 10, 5)).toBe('mundo');
+    expect(selectedOrAll('hola mundo', 3, 3)).toBe('hola mundo');
+  });
+  it('pastes at the caret or over the selection', () => {
+    expect(insertAt('ab', 1, 1, 'X')).toEqual({ value: 'aXb', caret: 2 });
+    expect(insertAt('abcd', 3, 1, 'X')).toEqual({ value: 'aXd', caret: 2 });
+    expect(insertAt('', 5, 5, 'hi')).toEqual({ value: 'hi', caret: 2 });
+  });
+  it('keeps notes per conversation, recent ones only', () => {
+    const day = 864e5;
+    let m = putNote({}, 'a', 'uno', 1000 * day);
+    m = putNote(m, 'b', 'dos', 1001 * day);
+    expect(Object.keys(m)).toEqual(['b', 'a']);
+    expect(putNote(m, 'a', '  ', 1001 * day)).toEqual({ b: { text: 'dos', at: 1001 * day } });
+    // Older than 180 days: dropped.
+    expect(Object.keys(putNote(m, 'c', 'tres', 1300 * day))).toEqual(['c']);
+  });
+  it('the note saved for a conversation wins over the tab text', () => {
+    expect(noteOnNewSession('tab', { text: 'guardada', at: 1 })).toEqual({ text: 'guardada', save: false });
+    expect(noteOnNewSession('tab', undefined)).toEqual({ text: 'tab', save: true });
+    expect(noteOnNewSession('', undefined)).toEqual({ text: '', save: false });
   });
 });

@@ -1,4 +1,4 @@
-// The viewer: tabs of diffs, files, task changes and Claude's reviews next to the terminal.
+// The viewer: tabs of diffs, files, task changes next to the terminal.
 // Each tab (`ViewDoc`) keeps its name, what was last painted and its scroll, so switching tabs
 // repaints without asking again. Files can be dropped on it; markdown shows formatted; the open
 // file reloads when it changes on disk (Rust watches it).
@@ -13,14 +13,13 @@ import { icon } from '../ui/icons';
 import { type ViewerLibs, viewerLibs } from '../ui/libs';
 import { FX, iconFor, iconsLoaded, reveal } from './explorer';
 import { renderGit, repo } from './git';
-import { fixReview } from './tasks';
 
 export interface ViewResult {
   out?: string;
   err?: string;
 }
 
-export type ViewKind = 'staged' | 'changed' | 'new' | 'commit' | 'task' | 'review' | 'view';
+export type ViewKind = 'staged' | 'changed' | 'new' | 'commit' | 'task' | 'view';
 
 export interface ViewDoc {
   path: string;
@@ -33,15 +32,12 @@ export interface ViewDoc {
   hash?: string;
   /** Line to mark and centre (path:line links). */
   line?: number;
-  /** Identity when kind + path is not enough (dropped files, reviews). */
+  /** Identity when kind + path is not enough (dropped files). */
   key?: string;
   reopen?: () => Promise<void>;
   /** What was last painted, and whether it is a plain file (not a diff). */
   res?: [ViewResult, boolean];
   top?: number;
-  /** Reviews: the final text, the task reviewed (or the tab whose changes they were). */
-  review?: string;
-  target?: { w: { path: string; branch: string }; main: { path: string; branch: string } } | null;
   tab?: Tab | null;
 }
 
@@ -147,7 +143,7 @@ function renderViewTabs(): void {
   }
   bar.replaceChildren(
     ...V.vt.map((d) => {
-      const file = !['task', 'review'].includes(d.kind);
+      const file = d.kind !== 'task';
       const img = file && iconsLoaded() ? iconFor(base(d.path), false) : '';
       const b = el(
         html`<div class="vt${d === V.diff ? ' on' : ''}" title="${d.name ?? ''}">${img ? html`<img alt="" src="${img}">` : ''}<span>${file ? base(d.path) : (d.name ?? '')}</span><button class="x" title="${t('common.closeTab')}" aria-label="${t('common.closeTab')}">${icon('x', 12)}</button></div>`,
@@ -188,15 +184,14 @@ export function paintDiff(r: ViewResult, plain: boolean, d0: ViewDoc | null = V.
     });
   V.text = r.out ?? '';
   byId('gdcp').hidden = !V.text;
-  byId('gdfix').hidden = !d0.review;
   // Markdown can show formatted (unless it was opened to go to a line).
   const md = plain && !!r.out && /\.(md|markdown)$/i.test(d0.path) && !!libs;
   const mdView = ui().mdView;
   byId('gdmd').hidden = !md;
   byId('gdmd').textContent = mdView ? t('common.text') : t('viewer.formatted');
-  if (md && libs && (mdView || d0.kind === 'review') && !d0.line) {
+  if (md && libs && mdView && !d0.line) {
     const div = Object.assign(document.createElement('div'), { className: 'md' });
-    // Sanitised by DOMPurify: Markdown from files and reviews is untrusted.
+    // Sanitised by DOMPurify: Markdown from files is untrusted.
     div.innerHTML = libs.DOMPurify.sanitize(libs.marked.parse(V.text, { async: false }));
     box.classList.remove('num');
     box.replaceChildren(div);
@@ -381,14 +376,8 @@ export function initViewer(): void {
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute('href') ?? '';
-    // Review links: #open=path:line, relative to the folder reviewed.
-    const m = href.match(/^#open=(.+?)(?::(\d+))?$/);
-    if (m?.[1]) {
-      const p = decodeURIComponent(m[1]);
-      void viewFile(`${V.diff?.root || repo()?.root}/${p}`, Number(m[2]) || 0, p);
-    } else if (/^https?:/.test(href)) void platform.openUrl(href).catch(() => {});
+    if (/^https?:/.test(href)) void platform.openUrl(href).catch(() => {});
   });
-  byId('gdfix').onclick = () => void fixReview();
   byId('gdcp').onclick = async (e) => {
     const b = e.currentTarget as HTMLElement;
     b.textContent = await navigator.clipboard.writeText(V.text).then(

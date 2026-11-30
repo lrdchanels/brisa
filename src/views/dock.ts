@@ -11,6 +11,7 @@ import { byId, integ, prefs, S, saveConfig, type Tab, ui } from '../state';
 import type { RateLimits } from '../store';
 import { el, html } from '../ui/html';
 import { repo } from './git';
+import { pickAttach } from './links';
 import { beep } from './notify';
 import { loadCommands, loadScripts, runClaudeCommand, runScript } from './project';
 import { raw, send } from './terminal';
@@ -76,7 +77,7 @@ let chipsToken = 0;
 export function renderChips(): void {
   const box = byId('chips');
   const claude = S.active?.mode !== 'shell';
-  box.replaceChildren(chip(t('dock.attach'), '', '', () => byId('filein').click()));
+  box.replaceChildren(chip(t('dock.attach'), '', '', () => void pickAttach()));
   if (claude) {
     box.append(
       chip(t('dock.voice'), t('dock.dictateClaudeClickSpeak'), 'voice', voice),

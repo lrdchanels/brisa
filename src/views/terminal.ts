@@ -15,6 +15,7 @@ import { FX } from './explorer';
 import { closeFindIfOpen, findCount } from './find';
 import { abortGenerate, fitGcm, G, gitRefresh, gitSoon, renderGit } from './git';
 import { pathLinks } from './links';
+import { initialNote, notesForSession, renderNotes } from './notes';
 import { notify, trayLater } from './notify';
 import { paintTab, renderTabs } from './tabs';
 import { activateView, closeDiff, reloadViewer, syncWatch, V } from './viewer';
@@ -154,6 +155,8 @@ export interface LaunchExtra {
   sessionId?: string | null;
   /** Script tabs: the command the shell runs on open. */
   run?: string | null;
+  /** Restored tabs: their notes. */
+  notes?: string;
   /** Restored script tabs: typed, not run (no `dev` starts by itself when Brisa opens). */
   idle?: boolean;
   /** Put the tab next to the tabs of this project. */
@@ -222,6 +225,7 @@ export async function launch(cwd: string, mode: LaunchMode, extra: LaunchExtra =
     lbl: null,
     view: null,
     gcm: '',
+    notes: initialNote(extra.sessionId, extra.notes ?? ''),
     usage: null,
     usageAt: 0,
     touched: new Set(),
@@ -485,6 +489,7 @@ export function select(tab: Tab | null): void {
   renderTabs();
   renderChips();
   renderUsage();
+  renderNotes();
   // Git's state stays until the new tab's arrives (no flicker); what was open closes, and a
   // pending confirmation ("Discard all?") cannot end up applied to another repo.
   G.commit = null;
@@ -666,6 +671,7 @@ export function saveSession(): void {
       task: tab.task,
       sessionId: tab.mode === 'shell' ? null : tab.sessionId,
       run: tab.mode === 'shell' ? tab.run : null,
+      notes: tab.notes,
     })),
     active: S.active ? S.tabs.indexOf(S.active) : -1,
   };
@@ -688,6 +694,7 @@ export function rememberSession(tab: Tab, id: unknown): void {
   if (typeof id === 'string' && id && id !== tab.sessionId) {
     tab.sessionId = id;
     saveSession();
+    notesForSession(tab);
   }
 }
 
@@ -721,6 +728,7 @@ export async function restoreSession(
           root: x.root,
           task: x.task,
           sessionId: x.sessionId,
+          notes: x.notes ?? '',
           ...(x.run ? { run: x.run, idle: true } : {}),
         }).catch((e) => platform.log('error', String(e))),
       );

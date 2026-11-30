@@ -1,19 +1,19 @@
 // Parallel tasks: a request → branch + worktree + Claude working in it. The panel shows each
-// task's state; it can be reviewed by Claude and finished in one step (commit, merge, optional
-// push and cleanup). Reviews (of a task or of the active tab's changes) open in the viewer.
+// task's state, its changes open in the viewer, and it is finished in one step (commit, merge,
+// optional push and cleanup).
 
 import { getLocale, t } from '../i18n';
 import { branchName, gitError, LOCAL_FILE, parseWorktrees, taskDir, type Worktree } from '../lib/git';
 import { inside, samePath } from '../lib/paths';
-import { reviewForClaude, reviewPrompt, taskCommitPrompt } from '../lib/prompts';
+import { taskCommitPrompt } from '../lib/prompts';
 import { platform } from '../platform';
-import { byId, S, sleep, type Tab, ui } from '../state';
+import { S, sleep, ui } from '../state';
 import { el, html } from '../ui/html';
 import { icon } from '../ui/icons';
-import { confirmFor, foldHead, G, git, gitChanged, msg, renderGit, repo, run, sampleError } from './git';
+import { confirmFor, foldHead, G, git, gitChanged, msg, renderGit, repo, run } from './git';
 import { openPal } from './palette';
-import { close, launch, select, send } from './terminal';
-import { openView, paintDiff, V, type ViewDoc } from './viewer';
+import { close, launch, select } from './terminal';
+import { openView, paintDiff } from './viewer';
 
 const gq = (s: string) => {
   const n = document.querySelector<HTMLElement>(`#git ${s}`);
@@ -201,7 +201,6 @@ export function renderWorktrees(): void {
             t('tasks.everythingTaskChangedCompared', vars),
             () => void showTaskDiff(w, main),
           ),
-          button(t('common.review'), t('tasks.quickReviewChangesClaude'), () => void reviewTask(w, main)),
           // Finish: commit what is pending (Claude's message), merge into main and remove, in one step.
           ...(G.confirm === mkey
             ? [
@@ -405,120 +404,6 @@ async function removeWorktreeNow(w: Worktree, force: boolean, quiet: boolean): P
     msg(t('tasks.hasUncommittedChangesForcing'), true);
   } else msg(err.split('\n').slice(-3).join('\n') || t('common.error'), true);
   return !r.code;
-}
-
-/* ---------- reviews ---------- */
-
-let reviewCtl: AbortController | null = null;
-let reviewTitle = '';
-
-/** Review by Claude: the result shows in the viewer as markdown, with file:line links. */
-async function reviewDiff(
-  title: string,
-  root: string,
-  diff: string,
-  news: string[],
-  target: ViewDoc['target'] = null,
-): Promise<void> {
-  if (reviewCtl) {
-    reviewCtl.abort();
-    if (reviewTitle === title) return;
-  }
-  if (!diff.trim() && !news.length) return msg(t('tasks.thereAreNoChanges'), true);
-  // One tab per review; repeating the same one replaces it.
-  const d = openView(
-    {
-      path: 'revision.md',
-      kind: 'review',
-      key: `review\0${title}`,
-      root,
-      target,
-      tab: target ? null : S.active,
-    },
-    title,
-  );
-  paintDiff({ out: t('tasks.claudeReviewingChanges') }, true, d);
-  const ctl = new AbortController();
-  reviewCtl = ctl;
-  reviewTitle = title;
-  let last = 0;
-  // If the tab changed meanwhile, it is kept for when you come back to it.
-  const show = (text: string) => paintDiff({ out: text }, true, d);
-  try {
-    // Sonnet: reviews well and much faster than the default model (often Opus).
-    const text = await platform.sample(reviewPrompt(getLocale(), diff, news), {
-      modelTier: 'review',
-      timeout: 300000,
-      signal: ctl.signal,
-      onText: (tab) => {
-        if (Date.now() - last > 300) {
-          last = Date.now();
-          show(tab);
-        }
-      },
-    });
-    d.review = text; // before painting: shows "Let Claude fix it"
-    show(text);
-  } catch (e) {
-    if ((e as { name?: string })?.name !== 'AbortError')
-      show(t('tasks.couldntReview', { error: sampleError(e) }));
-  } finally {
-    if (reviewCtl === ctl) reviewCtl = null;
-  }
-}
-
-export async function reviewLocal(): Promise<void> {
-  const st = repo();
-  if (!st) return;
-  const [d, n] = await Promise.all([
-    git(['diff', 'HEAD']),
-    git(['ls-files', '--others', '--exclude-standard']),
-  ]);
-  void reviewDiff(t('tasks.reviewChanges', { branch: st.branch }), st.root, d.out, lines(n.out));
-}
-
-async function reviewTask(w: Worktree, main: Worktree): Promise<void> {
-  const mb = await mergeBase(w, main);
-  if (!mb) return msg(t('tasks.cantFindCommonAncestor', { branch: branchOf(w), main: main.branch }), true);
-  const [d, n] = await Promise.all([
-    gitIn(w.path, ['diff', mb], 60000),
-    gitIn(w.path, ['ls-files', '--others', '--exclude-standard']),
-  ]);
-  void reviewDiff(t('tasks.reviewTask', { branch: branchOf(w) }), w.path, d.out, lines(n.out), {
-    w: { path: w.path, branch: w.branch },
-    main: { path: main.path, branch: main.branch },
-  });
-}
-
-/** Sends the review to the Claude session that made the changes: the task's tab (or a new one) or the active one. */
-export async function fixReview(): Promise<void> {
-  const d = V.diff;
-  if (!d?.review) return;
-  const text = `${t('tasks.fixTheseProblemsFound')}\n\n${reviewForClaude(d.review)}`;
-  let tab: Tab | null | undefined = d.tab;
-  const target = d.target;
-  if (target) tab = S.tabs.find((x) => !x.dead && same(x.lastCwd || x.cwd, target.w.path));
-  if (tab && !tab.dead) {
-    select(tab);
-    send(text);
-  } else if (target) {
-    // The review's text comes from the diff: on the command line it could break the quoting or be
-    // too long (cmd.exe: 8191 characters); it goes in a file and Claude reads it.
-    const file = `${S.tmp.replace(/\\/g, '/')}/brisa/revision-${Date.now().toString(36)}.md`;
-    try {
-      await platform.fs.mkdir(file.slice(0, file.lastIndexOf('/')), true).catch(() => {});
-      await platform.fs.write(file, text);
-    } catch (e) {
-      return msg(String((e as { message?: unknown })?.message ?? e), true);
-    }
-    void launch(target.w.path, 'restore', {
-      prompt: t('tasks.readFixProblemsCode', { file }),
-      task: target.w.branch,
-      near: target.main.path,
-    });
-  } else return msg(t('tasks.tabReviewedNoLonger'), true);
-  byId('gdfix').hidden = true;
-  msg(t('tasks.reviewSentClaude'));
 }
 
 export function initTasks(): void {

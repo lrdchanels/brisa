@@ -22,10 +22,10 @@ import { el, html } from '../ui/html';
 import { type IconName, icon } from '../ui/icons';
 import { toast } from '../ui/toast';
 import { renderChips } from './dock';
-import { FX, loadFiles, renderFiles } from './explorer';
+import { FX, iconFor, iconsLoaded, loadFiles, loadIcons, renderFiles } from './explorer';
 import { hidePeek, showPeek } from './links';
 import { renderTabs } from './tabs';
-import { loadWorktrees, renderWorktrees, reviewLocal } from './tasks';
+import { loadWorktrees, renderWorktrees } from './tasks';
 import { saveSession } from './terminal';
 import { closeView, closeViews, GIT_KINDS, openView, paintDiff, readText, syncWatch, V } from './viewer';
 
@@ -243,7 +243,9 @@ const button = (text: string, title: string, onclick: () => void, cls = '') =>
 /** Name of the file and, after it and dimmer, its folder. */
 export function pathCell(path: string) {
   const i = path.lastIndexOf('/');
-  return html`<span class="fn">${path.slice(i + 1)}</span><span class="fd">${i < 0 ? '' : path.slice(0, i)}</span>`;
+  // The explorer's file-type icon (once the icons have loaded).
+  const ico = iconsLoaded() ? html`<img class="fi" src="${iconFor(path.slice(i + 1), false)}" alt="">` : '';
+  return html`${ico}<span class="fn">${path.slice(i + 1)}</span><span class="fd">${i < 0 ? '' : path.slice(0, i)}</span>`;
 }
 
 /** Status word for tasks and the detached HEAD. */
@@ -285,8 +287,11 @@ export function renderGit(): void {
     G.drawn = '';
     return;
   }
+  // File icons come from the explorer's set, loaded on first use; repainted when they arrive.
+  if (!iconsLoaded()) void loadIcons().then(() => renderGit());
   // Called on every refresh: if nothing it shows has changed, nothing is rebuilt.
   const key = JSON.stringify([
+    iconsLoaded(),
     S.active.id,
     st.root,
     st.raw,
@@ -309,7 +314,14 @@ export function renderGit(): void {
   G.drawn = key;
   gq('#gname').textContent = st.name;
   gq('#gpath').textContent = st.root;
-  gq('#gbranch').textContent = `⎇ ${branchLabel(st)} ▾`;
+  // The name and the caret are separate so only the name is cut (with …) when the panel is narrow.
+  const label = branchLabel(st);
+  const branch = gq('#gbranch');
+  branch.title = label;
+  branch.replaceChildren(
+    el(html`<span class="gbn">⎇ ${label}</span>`),
+    el(html`<span class="gcar">▾</span>`),
+  );
   gq('#gsync').textContent = !st.upstream
     ? t('git.noRemoteBranch')
     : st.ahead || st.behind
@@ -333,15 +345,11 @@ export function renderGit(): void {
     if (fold()[key]) return;
     for (const x of files.sort((a, b) => a.f.path.localeCompare(b.f.path))) out.push(fileRow(x.f, x.kind));
   };
-  const unstaged = st.untracked.length + st.changed.length;
   section(
     'staged',
     t('git.staged'),
     st.staged.map((f) => ({ f, kind: 'staged' as const })),
-    [
-      ...(unstaged ? [] : [[t('common.review'), reviewLocal] as [string, () => void]]),
-      [t('git.unstageAll'), () => void op(t('git.unstageAll'), ['reset', '-q'])],
-    ],
+    [[t('git.unstageAll'), () => void op(t('git.unstageAll'), ['reset', '-q'])]],
   );
   section(
     'changes',
@@ -354,7 +362,6 @@ export function renderGit(): void {
       G.confirm === 'discardAll'
         ? [t('git.discardAll'), () => void discardAll(), 'warn']
         : [t('git.discardAll2'), () => confirmFor('discardAll', 3000)],
-      [t('common.review'), reviewLocal],
       [t('git.stageAll'), () => void op(t('git.stageAll'), ['add', '-A'])],
     ],
   );

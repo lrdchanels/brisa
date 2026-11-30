@@ -61,6 +61,8 @@ export interface Tab {
   view: TabView | null;
   /** Half-written commit message: it belongs to its tab (and repo). */
   gcm: string;
+  /** The notes panel's text for this tab. */
+  notes: string;
   /** Last statusLine JSON from Claude Code, and when it arrived. */
   // biome-ignore lint/suspicious/noExplicitAny: Claude Code's statusLine payload, read defensively.
   usage: any;

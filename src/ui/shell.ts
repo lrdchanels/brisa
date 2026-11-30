@@ -5,7 +5,16 @@
 import { APP } from '../app.config';
 import { t } from '../i18n';
 import { el, type Html, html } from './html';
-import { ICON_CLOSE, ICON_FOLDER, ICON_MAX, ICON_MIN, ICON_NEW, ICON_SETTINGS, icon } from './icons';
+import {
+  ICON_CLOSE,
+  ICON_FOLDER,
+  ICON_MAX,
+  ICON_MIN,
+  ICON_NEW,
+  ICON_NOTES,
+  ICON_SETTINGS,
+  icon,
+} from './icons';
 
 /** "<kbd>keys</kbd> label · …" from pairs. */
 const keyHints = (pairs: [string, string][]): Html =>
@@ -39,6 +48,7 @@ export function paintShell(): void {
   <button id="new" title="${t('shell.newSession')}" aria-label="${t('shell.newSession')}">${ICON_NEW}</button>
   <span class="grow" data-tauri-drag-region></span>
   <button id="gitpill" hidden></button>
+  <button id="notesbtn" title="${t('notes.title')}" aria-label="${t('notes.title')}">${ICON_NOTES}</button>
   <button id="cfgbtn" title="${t('common.settings')}" aria-label="${t('common.settings')}">${ICON_SETTINGS}</button>
   <div id="wctl"><button id="wmin" title="${t('shell.minimize')}" aria-label="${t('shell.minimize')}">${ICON_MIN}</button><button id="wmax" title="${t('shell.maximize')}" aria-label="${t('shell.maximize')}">${ICON_MAX}</button><button id="wclose" title="${t('common.close')}" aria-label="${t('common.close')}">${ICON_CLOSE}</button></div>
 </header>
@@ -58,7 +68,7 @@ export function paintShell(): void {
     <button class="cta" id="wbtn" hidden>${t('shell.openSession')}</button>
   </section>
 </main>
-<section id="gdiff" hidden aria-label="${t('shell.fileChanges')}"><div id="gdt" hidden></div><div class="gdh"><span id="gdn"></span><input id="gdf" hidden placeholder="${t('shell.find2')}" spellcheck="false" aria-label="${t('shell.findFile3')}"><span id="gdfn"></span><button id="gdfix" hidden title="${t('shell.sendsReviewClaudeSo')}">${t('shell.haveClaudeFix')}</button><button id="gdmd" hidden title="${t('shell.viewTextFormatted')}">${t('common.text')}</button><button id="gdcp" title="${t('shell.copyContents')}" aria-label="${t('shell.copyContents')}">${t('common.copy')}</button><button id="gdc" aria-label="${t('common.closeTab')}">${icon('x')}</button></div><pre id="gdp" tabindex="-1"></pre><div id="gddrop" hidden>${t('shell.dropHereOpenFile')}</div></section>
+<section id="gdiff" hidden aria-label="${t('shell.fileChanges')}"><div id="gdt" hidden></div><div class="gdh"><span id="gdn"></span><input id="gdf" hidden placeholder="${t('shell.find2')}" spellcheck="false" aria-label="${t('shell.findFile3')}"><span id="gdfn"></span><button id="gdmd" hidden title="${t('shell.viewTextFormatted')}">${t('common.text')}</button><button id="gdcp" title="${t('shell.copyContents')}" aria-label="${t('shell.copyContents')}">${t('common.copy')}</button><button id="gdc" aria-label="${t('common.closeTab')}">${icon('x')}</button></div><pre id="gdp" tabindex="-1"></pre><div id="gddrop" hidden>${t('shell.dropHereOpenFile')}</div></section>
 <aside id="git" hidden>
   <div class="ghead"><div id="grepo"><b id="gname"></b><small id="gpath"></small></div><button id="gclose" aria-label="${t('shell.closePanel')}">${icon('x')}</button></div>
   <div id="gnone" hidden><p class="lh">${t('shell.folderIsntGitRepository')}</p><button id="ginit" class="gbtn">git init</button></div>
@@ -72,6 +82,11 @@ export function paintShell(): void {
   <div id="gwt"></div>
   <div class="gsec"><button id="glogh" class="gfold">${t('common.history')}</button><span class="gacts"><button id="gundo" title="${t('shell.undoesLastCommitChanges')}">${t('common.undoLast')}</button><button id="gamend" title="${t('shell.changesLastCommitsMessage')}">${t('common.amendLast')}</button></span></div>
   <div id="glog"></div>
+</aside>
+<aside id="notes" hidden aria-label="${t('notes.title')}">
+  <div class="ghead"><b>${t('notes.title')}</b><button id="nclose" aria-label="${t('shell.closePanel')}">${icon('x')}</button></div>
+  <textarea id="ntext" placeholder="${t('notes.placeholder')}" spellcheck="false" aria-label="${t('notes.title')}"></textarea>
+  <div class="nacts"><button class="gbtn" id="npaste" title="${t('notes.pasteHint')}">${t('notes.paste')}</button><button class="gbtn" id="ncopy" title="${t('notes.copyHint')}">${t('common.copy')}</button><button class="gbtn" id="nsend" title="${t('notes.sendHint')}">${t('notes.send')}</button><button class="gbtn" id="nclear">${t('notes.clear')}</button></div>
 </aside>
 </div>
 <input type="file" id="filein" multiple hidden>

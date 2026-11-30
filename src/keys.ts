@@ -14,6 +14,7 @@ const KEYMAP: Record<string, string> = {
   p: 'file.open',
   f: 'find',
   g: 'git.toggle',
+  n: 'notes.toggle',
   t: 'session.new',
   w: 'tab.close',
   '=': 'zoom.in',
@@ -34,6 +35,7 @@ export const ACCELERATORS: Record<string, string> = {
   'zoom.out': '-',
   'files.toggle': 'B',
   'git.toggle': 'G',
+  'notes.toggle': 'N',
 };
 
 // The menu and the page can both fire the same thing.

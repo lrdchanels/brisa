@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager, State};
 
 /// The only documents the frontend may read or write. Keep in sync with STORE_KEYS in
 /// src/platform/types.ts (test/store.test.ts checks it).
-pub const ALLOWED: &[&str] = &["config", "sessions"];
+pub const ALLOWED: &[&str] = &["config", "sessions", "notes"];
 
 /// Held while writing or deleting documents.
 #[derive(Default)]
